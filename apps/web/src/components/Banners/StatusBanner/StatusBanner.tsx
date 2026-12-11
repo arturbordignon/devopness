@@ -1,43 +1,120 @@
 import { Fragment, useEffect, useRef } from 'react'
-import type { ReactNode } from 'react'
-import { Button, iconLoader } from '@devopness/ui-react'
+import type { CSSProperties, ReactNode } from 'react'
+import { Button, iconLoader, NavigationLink } from '@devopness/ui-react'
 import type { Icon } from '@devopness/ui-react'
+import { BannerShell } from 'src/components/Banners/BannerShell'
+import { formatTimestamp } from 'src/utils/timeFormatters'
 
 import {
   Actions,
-  Card,
+  ContentRoot,
   Description,
   Detail,
   Details,
+  Footer,
   IconTile,
-  Page,
+  TechnicalDetails,
   Title,
+  TruncatedLink,
 } from './styled'
 
-type BannerAction = {
-  label: string
-  onClick: () => void
-  loading?: boolean
+type BannerAction =
+  | {
+      label: string
+      onClick: () => void
+      loading?: boolean
+    }
+  | {
+      label: string
+      href: string
+    }
+
+type StatusBannerTechnicalDetails = {
+  errorMessage?: string
+  timestamp: Date
 }
 
 type StatusBannerProps = {
   tone: 'info' | 'error'
   icon: Icon
   title: string
-  description?: string
+  description?: ReactNode
   details?: ReadonlyArray<readonly [label: string, value: string]>
   detail?: string
+  technicalDetails?: StatusBannerTechnicalDetails
   primaryAction: BannerAction
   secondaryAction?: BannerAction
+  footer?: ReactNode
+  children?: ReactNode
+  shellStyle?: {
+    outerStyle?: CSSProperties
+    cardStyle?: CSSProperties
+    contentStyle?: CSSProperties
+  }
 }
 
 const ICON_SIZE = 28
 
+function isHrefAction(
+  action: BannerAction
+): action is { label: string; href: string } {
+  return 'href' in action
+}
+
+function renderActionButton(
+  action: BannerAction,
+  variant: 'primary' | 'secondary',
+  isBusy: boolean
+) {
+  if (isHrefAction(action)) {
+    return (
+      <NavigationLink
+        to={action.href}
+        hideUnderline
+        hideUnderlineOnHover
+      >
+        <Button
+          buttonType={variant === 'secondary' ? 'outlinedSecondary' : undefined}
+          style={variant === 'secondary' ? { borderWidth: '1px' } : undefined}
+          type="button"
+        >
+          {action.label}
+        </Button>
+      </NavigationLink>
+    )
+  }
+
+  if (variant === 'secondary') {
+    return (
+      <Button
+        buttonType="outlinedSecondary"
+        disabled={isBusy}
+        onClick={action.onClick}
+        style={{ borderWidth: '1px' }}
+        type="button"
+      >
+        {action.label}
+      </Button>
+    )
+  }
+
+  return (
+    <Button
+      aria-disabled={isBusy || undefined}
+      loading={action.loading}
+      onClick={isBusy ? undefined : action.onClick}
+      type="button"
+    >
+      {action.label}
+    </Button>
+  )
+}
+
 /**
- * Renders a single full-page authorize state: title, optional description,
- * optional details box, actions, and optional metadata. The title receives
- * focus when it changes so assistive tech announces the new state; only the
- * error tone uses role="alert".
+ * Renders a full-page banner state inside BannerShell: title, optional body,
+ * actions, and optional collapsible technical details. The title receives focus
+ * when it changes; error tones use role="alert" and informational tones use
+ * role="status".
  */
 function StatusBanner({
   tone,
@@ -46,8 +123,12 @@ function StatusBanner({
   description,
   details,
   detail,
+  technicalDetails,
   primaryAction,
   secondaryAction,
+  footer,
+  children,
+  shellStyle,
 }: StatusBannerProps): ReactNode {
   const titleRef = useRef<HTMLHeadingElement>(null)
 
@@ -55,12 +136,12 @@ function StatusBanner({
     titleRef.current?.focus()
   }, [title])
 
-  const isBusy = primaryAction.loading === true
+  const isBusy = !isHrefAction(primaryAction) && primaryAction.loading === true
 
   return (
-    <Page>
-      <Card
-        role={tone === 'error' ? 'alert' : undefined}
+    <BannerShell {...shellStyle}>
+      <ContentRoot
+        role={tone === 'error' ? 'alert' : 'status'}
         aria-busy={isBusy || undefined}
       >
         <IconTile
@@ -76,6 +157,7 @@ function StatusBanner({
           {title}
         </Title>
         {description && <Description>{description}</Description>}
+        {children}
         {details && (
           <Details>
             {details.map(([label, value]) => (
@@ -87,30 +169,37 @@ function StatusBanner({
           </Details>
         )}
         {detail && <Detail>Details: {detail}</Detail>}
+        {technicalDetails && (
+          <TechnicalDetails>
+            <summary>Technical details</summary>
+            {technicalDetails.errorMessage ? (
+              <pre>
+                <code>{technicalDetails.errorMessage}</code>
+              </pre>
+            ) : null}
+            <ul>
+              <li>
+                URL:{' '}
+                <TruncatedLink to={window.location.href}>
+                  {window.location.href}
+                </TruncatedLink>
+              </li>
+              <li>
+                Date and time: {formatTimestamp(technicalDetails.timestamp)}
+              </li>
+            </ul>
+          </TechnicalDetails>
+        )}
         <Actions>
-          {secondaryAction && (
-            <Button
-              buttonType="outlinedSecondary"
-              disabled={isBusy}
-              onClick={secondaryAction.onClick}
-              style={{ borderWidth: '1px' }}
-              type="button"
-            >
-              {secondaryAction.label}
-            </Button>
-          )}
-          <Button
-            aria-disabled={isBusy || undefined}
-            loading={primaryAction.loading}
-            onClick={isBusy ? undefined : primaryAction.onClick}
-            type="button"
-          >
-            {primaryAction.label}
-          </Button>
+          {secondaryAction &&
+            renderActionButton(secondaryAction, 'secondary', isBusy)}
+          {renderActionButton(primaryAction, 'primary', isBusy)}
         </Actions>
-      </Card>
-    </Page>
+        {footer && <Footer>{footer}</Footer>}
+      </ContentRoot>
+    </BannerShell>
   )
 }
 
 export { StatusBanner }
+export type { BannerAction, StatusBannerProps, StatusBannerTechnicalDetails }

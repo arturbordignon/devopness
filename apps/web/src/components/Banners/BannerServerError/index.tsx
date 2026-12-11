@@ -1,45 +1,35 @@
 import React, { useEffect, useState } from 'react'
 import { useLocation } from '@tanstack/react-router'
-import { BannerShell } from 'src/components/Banners/BannerShell'
+import { StatusBanner } from 'src/components/Banners/StatusBanner/StatusBanner'
 import { useEventListener } from 'src/hooks/useEventListener'
-import { BannerErrorTechnicalDetails } from 'src/components/Banners/BannerErrorTechnicalDetails'
+
+const SUPPORT_URL = import.meta.env.VITE_DEVOPNESS_URL_COMMUNITY_SUPPORT
 
 /**
  * BannerServerErrorContent shows the banner body for API 500 errors.
- *
- * Use this for the visible error card. Keep the event listener and route-reset
- * logic in `BannerServerError` so the UI stays easy to reuse.
- *
- * The support details are shared with other error banners.
  */
-function BannerServerErrorContent(
-  props: React.ComponentPropsWithoutRef<typeof BannerErrorTechnicalDetails>
-) {
+function BannerServerErrorContent({ timestamp }: { timestamp: Date }) {
   return (
-    <BannerShell>
-      <h1
-        style={{
-          margin: '0',
-          fontSize: '1.875rem',
-          lineHeight: '2.25rem',
-          fontWeight: 500,
-        }}
-      >
-        Devopness internal error
-      </h1>
-      <span>
-        We could not complete your request due to an unexpected error.
-      </span>
-      <BannerErrorTechnicalDetails {...props} />
-    </BannerShell>
+    <StatusBanner
+      tone="error"
+      icon="error"
+      title="Something went wrong"
+      description="We couldn't complete your request. Reload the page and try again. If it keeps happening, contact support with the details below."
+      primaryAction={{
+        label: 'Reload page',
+        onClick: () => window.location.reload(),
+      }}
+      secondaryAction={{
+        label: 'Contact support',
+        href: SUPPORT_URL,
+      }}
+      technicalDetails={{ timestamp }}
+    />
   )
 }
 
 /**
  * BannerServerError listens for the app-wide 500 event and swaps in the banner.
- *
- * Use this wrapper for visibility control only. Keep the actual banner copy in
- * `BannerServerErrorContent`.
  */
 function BannerServerError({ children }: React.PropsWithChildren) {
   const [errorTimestamp, setErrorTimestamp] = useState<Date | undefined>(
@@ -53,7 +43,6 @@ function BannerServerError({ children }: React.PropsWithChildren) {
 
   const { pathname } = useLocation()
 
-  /** Disable Banner on route navigations */
   useEffect(() => {
     setErrorTimestamp(undefined)
   }, [pathname])
@@ -65,4 +54,4 @@ function BannerServerError({ children }: React.PropsWithChildren) {
   return <BannerServerErrorContent timestamp={errorTimestamp} />
 }
 
-export { BannerServerError }
+export { BannerServerError, BannerServerErrorContent }
