@@ -4,7 +4,11 @@ import { BannerNotFoundContent } from './index'
 
 describe('BannerNotFoundContent', () => {
   it('shows accessible not-found copy without operation status chips', () => {
-    window.history.replaceState({}, '', '/projects/12/environments/3/servers/99')
+    window.history.replaceState(
+      {},
+      '',
+      '/projects/12/environments/3/servers/99'
+    )
 
     render(<BannerNotFoundContent />)
 
