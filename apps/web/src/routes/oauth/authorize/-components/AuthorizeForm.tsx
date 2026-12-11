@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useAuth } from 'src/services/clerk/auth'
 
-import { StatusBanner } from './StatusBanner'
+import { StatusBanner } from 'src/components/Banners/StatusBanner/StatusBanner'
 
 type AuthorizeError =
   | 'missing_params'
