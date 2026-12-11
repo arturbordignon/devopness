@@ -28,7 +28,8 @@ function BannerNotFoundContent() {
       tone="info"
       icon="info"
       title="Page not found"
-      description={`We couldn't find ${pathname}, or you may not have access to it. Check the address, or ask a project owner for access.`}
+      description="We couldn't find this page, or you may not have access to it. Check the address, or ask a project owner for access."
+      details={[['Page', pathname]]}
       primaryAction={{
         label: 'Go home',
         href: DEVOPNESS_WEB_APP_HOMEPAGE,
